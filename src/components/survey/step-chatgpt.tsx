@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useState } from "react";
 import { ExternalLink } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 type StepChatGPTProps = {
   onNext: (data: { chatGptOutput: string }) => void;
@@ -14,6 +15,48 @@ type StepChatGPTProps = {
 
 export default function StepChatGPT({ onNext, onPrevious }: StepChatGPTProps) {
   const [output, setOutput] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const validateAndSetOutput = (value: string) => {
+    setOutput(value);
+
+    if (!value) {
+        setError(null);
+        return;
+    }
+
+    // Check for URL
+    const isUrl = /^(https?:\/\/|www\.)/i.test(value);
+    if (isUrl) {
+        setError("La respuesta no puede ser una URL. Por favor, pega el texto de la respuesta de ChatGPT.");
+        return;
+    }
+
+    // Check for JSON
+    try {
+        const parsed = JSON.parse(value);
+        if (typeof parsed === 'object' && parsed !== null) {
+            setError("La respuesta no puede ser un JSON. Por favor, pega el texto de la respuesta de ChatGPT.");
+            return;
+        }
+    } catch (e) {
+        // Not JSON, which is fine.
+    }
+
+    // Check if the user pasted the prompt as well
+    if (value.toLowerCase().includes("basándote en estos dos cuestionarios")) {
+        setError("Parece que has pegado la pregunta junto con la respuesta. Por favor, pega únicamente la respuesta de ChatGPT.");
+        return;
+    }
+
+    setError(null);
+  }
+
+  const handleNext = () => {
+    if (!error && output) {
+        onNext({ chatGptOutput: output });
+    }
+  };
 
   return (
     <>
@@ -45,16 +88,18 @@ export default function StepChatGPT({ onNext, onPrevious }: StepChatGPTProps) {
                 id="chatgpt-output"
                 placeholder="Pega aquí la respuesta completa de ChatGPT..."
                 value={output}
-                onChange={(e) => setOutput(e.target.value)}
+                onChange={(e) => validateAndSetOutput(e.target.value)}
                 rows={10}
+                className={cn(error ? "border-destructive focus-visible:ring-destructive" : "")}
             />
+            {error && <p className="text-sm font-medium text-destructive">{error}</p>}
         </div>
       </CardContent>
       <CardFooter className="flex justify-between">
         <Button variant="outline" onClick={onPrevious}>
           Anterior
         </Button>
-        <Button onClick={() => onNext({ chatGptOutput: output })} disabled={!output}>
+        <Button onClick={handleNext} disabled={!output || !!error}>
           Siguiente
         </Button>
       </CardFooter>

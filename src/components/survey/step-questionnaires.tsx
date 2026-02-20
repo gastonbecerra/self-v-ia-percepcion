@@ -43,8 +43,16 @@ export default function StepQuestionnaires({ questionSets, onNext, onPrevious }:
     setAnswers((prev) => ({ ...prev, [questionId]: value }));
   };
   
-  const allQuestionsCount = questionSets.reduce((sum, set) => sum + set.questions.length, 0);
-  const allQuestionsAnswered = Object.keys(answers).length === allQuestionsCount;
+  const allQuestions = shuffledSets.flatMap(set => set.questions);
+  const answeredQuestionIds = Object.keys(answers);
+  const allQuestionsAnswered = answeredQuestionIds.length === allQuestions.length;
+
+  const missingQuestionsNumbers = allQuestions
+    .map((q, index) => ({ id: q.id, number: index + 1 }))
+    .filter(q => !answeredQuestionIds.includes(q.id))
+    .map(q => q.number);
+
+  let questionCounter = 0;
 
   return (
     <>
@@ -61,9 +69,11 @@ export default function StepQuestionnaires({ questionSets, onNext, onPrevious }:
               <h3 className="text-lg font-semibold">{set.title}</h3>
               <p className="text-sm text-muted-foreground">{set.description}</p>
             </div>
-            {set.questions.map((q, qIndex) => (
+            {set.questions.map((q) => {
+              questionCounter++;
+              return (
               <div key={q.id} className="space-y-3 rounded-lg border p-4">
-                <p className="font-medium">{q.text}</p>
+                <p className="font-medium">{`${questionCounter}. ${q.text}`}</p>
                 <RadioGroup
                   onValueChange={(value) => handleAnswerChange(q.id, value)}
                   value={answers[q.id]}
@@ -77,17 +87,24 @@ export default function StepQuestionnaires({ questionSets, onNext, onPrevious }:
                   ))}
                 </RadioGroup>
               </div>
-            ))}
+            )})}
           </div>
         ))}
       </CardContent>
-      <CardFooter className="flex justify-between">
-        <Button variant="outline" onClick={onPrevious}>
-          Anterior
-        </Button>
-        <Button onClick={() => onNext(answers)} disabled={!allQuestionsAnswered}>
-          Siguiente
-        </Button>
+      <CardFooter className="flex-col items-stretch gap-2">
+        <div className="flex w-full justify-between">
+            <Button variant="outline" onClick={onPrevious}>
+              Anterior
+            </Button>
+            <Button onClick={() => onNext(answers)}>
+              Siguiente
+            </Button>
+        </div>
+        {!allQuestionsAnswered && (
+            <p className="text-xs text-muted-foreground">
+                Faltan por responder {missingQuestionsNumbers.length} pregunta(s): {missingQuestionsNumbers.join(', ')}
+            </p>
+        )}
       </CardFooter>
     </>
   );
