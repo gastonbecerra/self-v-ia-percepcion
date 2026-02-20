@@ -39,7 +39,12 @@ export default function SurveyFlow() {
     const finalData = { ...formData, demographics: data };
     setFormData(finalData);
 
-    const { success, error } = await saveResponses(finalData);
+    // Let's replace the single 'chatGptOutput' with the new structure if it exists
+    const { chatGptOutput, ...restOfData } = finalData;
+    const dataToSave = chatGptOutput ? restOfData : finalData;
+
+
+    const { success, error } = await saveResponses(dataToSave);
 
     setIsLoading(false);
     if (success) {

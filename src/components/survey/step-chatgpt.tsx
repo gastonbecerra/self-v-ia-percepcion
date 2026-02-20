@@ -7,9 +7,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
 
 type StepChatGPTProps = {
-  onNext: (data: { chatGptOutput: string }) => void;
+  onNext: (data: { chatGptJson: string; chatGptUrl: string }) => void;
   onPrevious: () => void;
 };
 
@@ -20,56 +21,67 @@ type ValidationState = {
 
 
 export default function StepChatGPT({ onNext, onPrevious }: StepChatGPTProps) {
-  const [output, setOutput] = useState("");
-  const [validation, setValidation] = useState<ValidationState>(null);
+  const [jsonOutput, setJsonOutput] = useState("");
+  const [chatUrl, setChatUrl] = useState("");
+  const [jsonValidation, setJsonValidation] = useState<ValidationState>(null);
+  const [urlValidation, setUrlValidation] = useState<ValidationState>(null);
 
-  const validateAndSetOutput = (value: string) => {
-    setOutput(value);
+  const validateAndSetJson = (value: string) => {
+    setJsonOutput(value);
 
     if (!value.trim()) {
-      setValidation(null);
+      setJsonValidation(null);
       return;
     }
 
-    // 1. Check for valid JSON
     try {
       const parsed = JSON.parse(value);
-      if (typeof parsed === 'object' && parsed !== null) {
-        setValidation({
+      if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+        setJsonValidation({
           message: "Formato JSON válido detectado. ¡Perfecto!",
           type: "success",
         });
-        return;
+      } else {
+        throw new Error("JSON no es un objeto.");
       }
     } catch (e) {
-      // Not JSON, so we continue to the next checks.
-    }
-
-    // 2. Check for ChatGPT URL
-    if (/(chatgpt\.com|chat\.openai\.com)\/c\//.test(value)) {
-      setValidation({
-        message: "URL de conversación de ChatGPT detectada. ¡Correcto!",
-        type: "success",
+      setJsonValidation({
+        message: "Formato no válido. Por favor, pega el objeto JSON de la respuesta.",
+        type: "error",
       });
+    }
+  };
+
+  const validateAndSetUrl = (value: string) => {
+    setChatUrl(value);
+    if (!value.trim()) {
+      setUrlValidation(null);
       return;
     }
 
-    // 3. If neither, it's an error
-    setValidation({
-      message: "Formato no válido. Por favor, pega el JSON o la URL de la conversación compartida de ChatGPT.",
-      type: "error",
-    });
+    if (/(chatgpt\.com|chat\.openai\.com)\/c\//.test(value)) {
+      setUrlValidation({
+        message: "URL de conversación de ChatGPT detectada. ¡Correcto!",
+        type: "success",
+      });
+    } else {
+      setUrlValidation({
+        message: "La URL no parece ser un enlace de conversación compartida de ChatGPT válido.",
+        type: "error",
+      });
+    }
   };
 
+
   const handleNext = () => {
-    if (output && validation?.type === 'success') {
-        onNext({ chatGptOutput: output });
+    if (jsonOutput && jsonValidation?.type === 'success') {
+        onNext({ chatGptJson: jsonOutput, chatGptUrl: chatUrl });
     }
   };
 
   return (
     <>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-6 pt-6">
         <div className="space-y-2">
             <h3 className="text-lg font-semibold">Paso 3: Percepción de la IA</h3>
             <p className="text-muted-foreground">
@@ -84,34 +96,56 @@ export default function StepChatGPT({ onNext, onPrevious }: StepChatGPTProps) {
                     Abrir ChatGPT
                 </a>
             </Button>
-            <p>2. La instrucción (prompt) para ChatGPT se cargará automáticamente. Por favor, no la modifiques!</p>
-            <p>3. Una vez que ChatGPT responda, copia su respuesta con el botón de copiar o compártenos el link de la conversación en el cuadro debajo.</p>
+            <p>2. La instrucción (prompt) para ChatGPT se cargará automáticamente. ¡No la modifiques!</p>
+            <p>3. Una vez que ChatGPT responda, copia su respuesta JSON con el botón de copiar en el primer cuadro de abajo.</p>
+            <p>4. Opcionalmente, puedes compartir la conversación completa usando la opción "Share chat" y pegando el link en el segundo cuadro.</p>
         </div>
-        <div className="space-y-2">
-            <Label htmlFor="chatgpt-output">Respuesta de ChatGPT</Label>
-            <Textarea
-                id="chatgpt-output"
-                placeholder="Pega aquí la respuesta completa en formato JSON, o el link a la conversación..."
-                value={output}
-                onChange={(e) => validateAndSetOutput(e.target.value)}
-                rows={10}
-                className={cn(
-                    validation?.type === 'success' && 'border-green-500 focus-visible:ring-green-500',
-                    validation?.type === 'error' && 'border-red-500 focus-visible:ring-red-500'
-                )}
-            />
-            {validation && <p className={cn(
-                "text-sm font-medium",
-                validation.type === 'success' && 'text-green-600',
-                validation.type === 'error' && 'text-red-600'
-            )}>{validation.message}</p>}
+        <div className="space-y-4">
+            <div className="space-y-2">
+                <Label htmlFor="chatgpt-json">Respuesta de ChatGPT (JSON) <span className="text-destructive">*</span></Label>
+                <Textarea
+                    id="chatgpt-json"
+                    placeholder="Pega aquí la respuesta completa en formato JSON..."
+                    value={jsonOutput}
+                    onChange={(e) => validateAndSetJson(e.target.value)}
+                    rows={8}
+                    className={cn(
+                        jsonValidation?.type === 'success' && 'border-green-500 focus-visible:ring-green-500',
+                        jsonValidation?.type === 'error' && 'border-red-500 focus-visible:ring-red-500'
+                    )}
+                    required
+                />
+                {jsonValidation && <p className={cn(
+                    "text-sm font-medium",
+                    jsonValidation.type === 'success' && 'text-green-600',
+                    jsonValidation.type === 'error' && 'text-red-600'
+                )}>{jsonValidation.message}</p>}
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="chatgpt-url">URL de la conversación (Opcional)</Label>
+                <Input
+                    id="chatgpt-url"
+                    placeholder="Pega aquí el link a la conversación..."
+                    value={chatUrl}
+                    onChange={(e) => validateAndSetUrl(e.target.value)}
+                    className={cn(
+                        urlValidation?.type === 'success' && 'border-green-500 focus-visible:ring-green-500',
+                        urlValidation?.type === 'error' && 'border-red-500 focus-visible:ring-red-500'
+                    )}
+                />
+                {urlValidation && <p className={cn(
+                    "text-sm font-medium",
+                    urlValidation.type === 'success' && 'text-green-600',
+                    urlValidation.type === 'error' && 'text-red-600'
+                )}>{urlValidation.message}</p>}
+            </div>
         </div>
       </CardContent>
       <CardFooter className="flex justify-between">
         <Button variant="outline" onClick={onPrevious}>
           Anterior
         </Button>
-        <Button onClick={handleNext} disabled={!output || validation?.type !== 'success'}>
+        <Button onClick={handleNext} disabled={!jsonOutput || jsonValidation?.type !== 'success'}>
           Siguiente
         </Button>
       </CardFooter>
