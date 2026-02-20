@@ -1,3 +1,10 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "social-share",
+      "description": "Abstract representation of self-reflection and AI",
+      "imageUrl": "https://images.unsplash.com/photo-1770910619351-5448a086f780?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxhYnN0cmFjdCUyMHJlZmxlY3Rpb258ZW58MHx8fHwxNzcxNTU4OTU0fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "abstract reflection"
+    }
+  ]
 }
