@@ -15,7 +15,7 @@ type StepChatGPTProps = {
 
 type ValidationState = {
   message: string;
-  type: "success" | "info" | "warning";
+  type: "success" | "error";
 } | null;
 
 
@@ -36,7 +36,7 @@ export default function StepChatGPT({ onNext, onPrevious }: StepChatGPTProps) {
       const parsed = JSON.parse(value);
       if (typeof parsed === 'object' && parsed !== null) {
         setValidation({
-          message: "Formato JSON válido detectado.",
+          message: "Formato JSON válido detectado. ¡Perfecto!",
           type: "success",
         });
         return;
@@ -46,23 +46,23 @@ export default function StepChatGPT({ onNext, onPrevious }: StepChatGPTProps) {
     }
 
     // 2. Check for ChatGPT URL
-    if (/(chatgpt\.com|chat\.openai\.com)/.test(value)) {
+    if (/(chatgpt\.com|chat\.openai\.com)\/c\//.test(value)) {
       setValidation({
-        message: "Has pegado una URL. Por favor, pega la respuesta de texto que te dio la IA.",
-        type: "info",
+        message: "URL de conversación de ChatGPT detectada. ¡Correcto!",
+        type: "success",
       });
       return;
     }
 
-    // 3. If it's just text
+    // 3. If neither, it's an error
     setValidation({
-      message: "Advertencia: Has pegado un texto simple. Se recomienda pegar la respuesta en formato JSON.",
-      type: "warning",
+      message: "Formato no válido. Por favor, pega el JSON o la URL de la conversación compartida de ChatGPT.",
+      type: "error",
     });
   };
 
   const handleNext = () => {
-    if (output) {
+    if (output && validation?.type === 'success') {
         onNext({ chatGptOutput: output });
     }
   };
@@ -84,28 +84,26 @@ export default function StepChatGPT({ onNext, onPrevious }: StepChatGPTProps) {
                     Abrir ChatGPT
                 </a>
             </Button>
-            <p>2. La instrucción (prompt) para ChatGPT se cargará automáticamente.</p>
-            <p>3. Una vez que ChatGPT responda, copia toda su respuesta y pégala en el cuadro de texto de abajo.</p>
+            <p>2. La instrucción (prompt) para ChatGPT se cargará automáticamente. Por favor, no la modifiques!</p>
+            <p>3. Una vez que ChatGPT responda, copia su respuesta con el botón de copiar o compártenos el link de la conversación en el cuadro debajo.</p>
         </div>
         <div className="space-y-2">
             <Label htmlFor="chatgpt-output">Respuesta de ChatGPT</Label>
             <Textarea
                 id="chatgpt-output"
-                placeholder="Pega aquí la respuesta completa de ChatGPT..."
+                placeholder="Pega aquí la respuesta completa en formato JSON, o el link a la conversación..."
                 value={output}
                 onChange={(e) => validateAndSetOutput(e.target.value)}
                 rows={10}
                 className={cn(
                     validation?.type === 'success' && 'border-green-500 focus-visible:ring-green-500',
-                    validation?.type === 'info' && 'border-blue-500 focus-visible:ring-blue-500',
-                    validation?.type === 'warning' && 'border-yellow-500 focus-visible:ring-yellow-500'
+                    validation?.type === 'error' && 'border-red-500 focus-visible:ring-red-500'
                 )}
             />
             {validation && <p className={cn(
                 "text-sm font-medium",
                 validation.type === 'success' && 'text-green-600',
-                validation.type === 'info' && 'text-blue-600',
-                validation.type === 'warning' && 'text-yellow-600'
+                validation.type === 'error' && 'text-red-600'
             )}>{validation.message}</p>}
         </div>
       </CardContent>
@@ -113,7 +111,7 @@ export default function StepChatGPT({ onNext, onPrevious }: StepChatGPTProps) {
         <Button variant="outline" onClick={onPrevious}>
           Anterior
         </Button>
-        <Button onClick={handleNext} disabled={!output}>
+        <Button onClick={handleNext} disabled={!output || validation?.type !== 'success'}>
           Siguiente
         </Button>
       </CardFooter>

@@ -36,7 +36,7 @@ export default function SurveyFlow() {
 
   const handleSubmit = async (data: DemographicsData) => {
     setIsLoading(true);
-    const finalData = { ...formData, ...data };
+    const finalData = { ...formData, demographics: data };
     setFormData(finalData);
 
     const { success, error } = await saveResponses(finalData);
@@ -45,6 +45,7 @@ export default function SurveyFlow() {
     if (success) {
       setStep((prev) => prev + 1); // Move to results page
     } else {
+      console.error(error);
       toast({
         variant: "destructive",
         title: "Error al enviar",
@@ -84,7 +85,7 @@ export default function SurveyFlow() {
       case 3:
         return <StepChatGPT onNext={handleNext} onPrevious={handlePrevious} />;
       case 4:
-        return <StepDemographics onNext={handleSubmit} onPrevious={handlePrevious} />;
+        return <StepDemographics formData={formData} onNext={handleSubmit} onPrevious={handlePrevious} />;
       case 5:
         return <StepResults />;
       default:

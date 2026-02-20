@@ -22,22 +22,24 @@ import {
 } from "@/components/ui/select";
 import { CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { countries, educationLevels, genders } from "@/lib/countries";
+import { Label } from "@/components/ui/label";
 
 const formSchema = z.object({
-  age: z.coerce.number().int().min(18, { message: "Debes ser mayor de 18 años." }).max(99),
-  gender: z.string().min(1, { message: "Por favor, selecciona tu género." }),
-  education: z.string().min(1, { message: "Por favor, selecciona tu nivel educativo." }),
-  country: z.string().min(1, { message: "Por favor, selecciona tu país." }),
+  age: z.coerce.number().int().min(18, { message: "Debes ser mayor de 18 años." }).max(99).optional().or(z.literal('')),
+  gender: z.string().optional(),
+  education: z.string().optional(),
+  country: z.string().optional(),
 });
 
 export type DemographicsData = z.infer<typeof formSchema>;
 
 type StepDemographicsProps = {
+  formData: Record<string, unknown>;
   onNext: (data: DemographicsData) => void;
   onPrevious: () => void;
 };
 
-export default function StepDemographics({ onNext, onPrevious }: StepDemographicsProps) {
+export default function StepDemographics({ formData, onNext, onPrevious }: StepDemographicsProps) {
   const form = useForm<DemographicsData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -47,9 +49,17 @@ export default function StepDemographics({ onNext, onPrevious }: StepDemographic
       country: "",
     },
   });
+  
+  const watchedValues = form.watch();
+  const combinedData = { ...formData, demographics: watchedValues };
+
 
   function onSubmit(values: DemographicsData) {
-    onNext(values);
+    const processedValues = {
+        ...values,
+        age: values.age ? Number(values.age) : null,
+    };
+    onNext(processedValues as DemographicsData);
   }
 
   return (
@@ -57,7 +67,7 @@ export default function StepDemographics({ onNext, onPrevious }: StepDemographic
       <CardHeader>
         <CardTitle>Información demográfica</CardTitle>
         <CardDescription>
-          Esta información es anónima y nos ayuda a contextualizar los resultados.
+          Esta información es anónima y nos ayuda a contextualizar los resultados. Es opcional.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -70,7 +80,7 @@ export default function StepDemographics({ onNext, onPrevious }: StepDemographic
                 <FormItem>
                   <FormLabel>Edad</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="Ej: 25" {...field} />
+                    <Input type="number" placeholder="Ej: 25" {...field} onChange={e => field.onChange(e.target.value === '' ? '' : parseInt(e.target.value, 10))}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -144,6 +154,14 @@ export default function StepDemographics({ onNext, onPrevious }: StepDemographic
             />
           </form>
         </Form>
+        <div className="mt-8 space-y-2">
+            <Label>Revisa la información a enviar:</Label>
+            <pre className="w-full text-xs p-4 rounded-md bg-muted text-muted-foreground overflow-x-auto max-h-48">
+                <code>
+                    {JSON.stringify(combinedData, null, 2)}
+                </code>
+            </pre>
+        </div>
       </CardContent>
       <CardFooter className="flex justify-between">
         <Button variant="outline" onClick={onPrevious}>Anterior</Button>
